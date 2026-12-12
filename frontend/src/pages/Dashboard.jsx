@@ -141,7 +141,13 @@ const Dashboard = () => {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     return recentJobs
-      .filter((j) => j.interviewDate && new Date(j.interviewDate) >= now)
+      .filter(
+        (j) =>
+          j.status === "Interview" &&
+          j.interviewDate &&
+          !Number.isNaN(new Date(j.interviewDate).getTime()) &&
+          new Date(j.interviewDate) >= now,
+      )
       .sort((a, b) => new Date(a.interviewDate) - new Date(b.interviewDate))
       .slice(0, 5);
   }, [recentJobs]);
