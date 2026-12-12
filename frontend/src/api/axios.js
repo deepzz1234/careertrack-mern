@@ -4,7 +4,13 @@ import { TOKEN_KEY } from "../context/constants";
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
   headers: { "Content-Type": "application/json" },
-  timeout: 15000,
+  // 60s: the deployed backend runs on the Render free tier and can take
+  // 15-50s to wake from sleep (cold start) before it can answer at all.
+  // A shorter deadline aborts the request client-side while the server is
+  // still starting — for registration that meant the account was created
+  // but the UI reported failure. Auth calls use an even longer per-request
+  // timeout (see AuthContext).
+  timeout: 60000,
 });
 
 // Attach the JWT (if any) to every request.

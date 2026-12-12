@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff, LogIn } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import AuthBrand from "../components/AuthBrand";
@@ -11,6 +11,7 @@ const Login = () => {
   const [error, setError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
   const { login } = useAuth();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -32,9 +33,22 @@ const Login = () => {
     setLoggingIn(true);
     try {
       await login(email.trim(), password);
-      window.location.href = "/dashboard";
+      navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed");
+      // Preserve genuine server errors (e.g. 401 "Invalid credentials").
+      // A request with no response (timeout/network — e.g. the Render
+      // free-tier backend still waking) is reported distinctly.
+      if (err?.response?.data?.message) {
+        setError(err.response.data.message);
+      } else if (err?.code === "ECONNABORTED") {
+        setError(
+          "The server took too long to respond (it may have been asleep and starting up). Please try again.",
+        );
+      } else {
+        setError(
+          "Could not reach the server. Please check your connection and try again.",
+        );
+      }
     } finally {
       setLoggingIn(false);
     }

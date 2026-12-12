@@ -35,6 +35,7 @@ export const STATUS_ICON_KEYS = {
 };
 
 export const TOKEN_KEY = "careertrack_token";
+export const USER_KEY = "careertrack_user";
 export const THEME_KEY = "careertrack_theme";
 
 export const getInitials = (name) =>
