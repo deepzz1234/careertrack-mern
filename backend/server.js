@@ -125,20 +125,25 @@ const startServer = async () => {
   }
 };
 
-startServer();
+
 
 // ============================================
 // 6. SHUTDOWN HANDLERS
 // ============================================
 
-process.on("SIGTERM", () => {
-  console.log("SIGTERM received. Shutting down...");
-  process.exit(0);
-});
+if (require.main === module) {
+  startServer();
 
-process.on("SIGINT", () => {
-  console.log("SIGINT received. Shutting down...");
-  process.exit(0);
-});
+  // Shutdown handlers
+  process.on("SIGTERM", () => {
+    console.log("SIGTERM received. Shutting down...");
+    process.exit(0);
+  });
+
+  process.on("SIGINT", () => {
+    console.log("SIGINT received. Shutting down...");
+    process.exit(0);
+  });
+}
 
 module.exports = app;
