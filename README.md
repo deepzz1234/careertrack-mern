@@ -238,3 +238,34 @@ In brief:
 
 *Built with MERN stack, Vite, React, Express, MongoDB Atlas, Mongoose, Recharts, and Lucide React icons.*
 """
+
+## Application Screenshots
+
+The screenshots below show CareerTrack using 50 fictional demo applications.
+
+### Authentication
+
+![Login page](screenshots/login.png)
+
+### Dashboard Overview
+
+![Dashboard overview](screenshots/dashboard.png)
+
+### Analytics and Upcoming Interviews
+
+![Application analytics and upcoming interviews](screenshots/analytics.png)
+
+### Application Management
+
+![Add application form](screenshots/add-application.png)
+
+### Dark Mode
+
+![Dark mode analytics](screenshots/dark-mode.png)
+
+### Mobile Responsive Design
+
+<p align="center">
+  <img src="screenshots/mobile-dashboard.png" alt="Mobile dashboard" width="45%" />
+  <img src="screenshots/mobile-analytics.png" alt="Mobile analytics" width="45%" />
+</p>
