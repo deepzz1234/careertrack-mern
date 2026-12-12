@@ -97,15 +97,51 @@ CareerTrack is a **Smart Job Application Tracker** built on the MERN stack that 
 
 ## Final Verification
 
-After implementation:
+Final verification is complete for the assessment submission:
 
-- Run `npm run lint` and fix any errors
-- Run `npm run build` and fix errors
-- Verify routing configuration (Applications vs Add Application distinct routes)
-- Review responsive layouts (sidebar collapse, mobile drawer, stacked auth pages)
-- Verify dark mode persistence in `localStorage`
-- Verify expired token handling clears session and redirects to login
-- Verify no hardcoded application data — all data sourced from API
+- `npm run lint` and `npm run build` pass (see Known Limitations for the bundle-size warning)
+- Routing configuration verified (Applications vs Add Application are distinct routes)
+- Responsive layouts reviewed (sidebar collapse, mobile drawer, stacked auth pages, table/card views)
+- Dark mode persistence in `localStorage` verified
+- No hardcoded application data — all data is sourced from the API
+- **Manual functional and responsive UI testing completed**
+- **Automated API testing completed — 20 passed, 0 failed (details below)**
+
+### Demo Account
+
+A seeded demo account is available for assessors. It contains **50 fictional demo job applications** (no real personal data):
+
+| Field | Value |
+| :--- | :--- |
+| **Email** | `demo@careertrack.example` |
+| **Password** | `CareerTrack@Demo2026` |
+
+### Automated API Testing
+
+Automated API tests use the **native Node.js test runner** (`node:test`, no external test framework) and run against an **isolated local MongoDB database named `careertrack_test`** — never the production Atlas database.
+
+| Item | Result |
+| :--- | :--- |
+| **Test command** | `npm test` (run from the `backend/` directory) |
+| **Total tests** | 20 |
+| **Passed** | 20 |
+| **Failed** | 0 |
+| **Skipped** | 0 |
+| **Execution time** | 2.62 seconds |
+| **Test database** | Local MongoDB `careertrack_test` (isolated, test-only) |
+
+The 20 tests cover: health check; registration, duplicate-email, invalid-email and weak-password validation; successful and incorrect-credential login; missing and invalid token rejection; authenticated profile retrieval; job create/retrieve/update; missing-field and invalid-status validation; search and status filtering; **cross-user data isolation**; dashboard statistics; and delete (including confirming the deleted record returns 404 and dashboard totals update).
+
+**Cross-user data isolation is verified**, including unauthorized operations: as User B, reading, updating, and deleting User A's application each return `404 Job application not found`, User B's list is empty, and User A cannot see User B's application either.
+
+#### Test Lifecycle Debugging
+
+Getting the suite to start and shut down cleanly took several fixes, all in the test harness / server entry point (`backend/tests/api.test.js`, startup guard in `backend/server.js`):
+
+1. **Ephemeral port discovery** — The original test harness bound the server with `app.listen(0, …)`, which asks the OS to assign a random ephemeral port, but then attempted to access the API using the literal port `0` instead of discovering the actual assigned port. Requests against port `0` cannot reach the server, so the harness failed to connect. The fix keeps binding port `0` (letting the OS assign a free ephemeral port on every run) and builds the base URL from `server.address().port`, i.e. the actual assigned port.
+2. **Server startup guard** — Importing `server.js` from the tests previously triggered its normal startup path. Startup (and the SIGTERM/SIGINT handlers) is now wrapped in `if (require.main === module) { … }`, so `require("../server")` only exports the Express `app` and the tests own the listening socket.
+3. **Explicit server shutdown** — An `after()` lifecycle hook closes the HTTP server (`server.close(...)` plus `server.closeAllConnections()` for keep-alive sockets) so the test process can exit instead of hanging on an open listener. Shutdown was observed to complete successfully ("HTTP server closed successfully").
+4. **Database cleanup and disconnection** — The same `after()` hook asserts the connection is still the `careertrack_test` database, deletes only the records created by that run (test users matched by their generated test emails and their job applications), and then disconnects Mongoose ("Test records cleaned successfully", "MongoDB disconnected successfully"). Test emails use a per-run random suffix, so cleanup never touches real/demo data.
 
 ### Manual Testing Performed
 
@@ -127,7 +163,7 @@ The following cases were manually tested in browser and Postman. This list refle
 - Status filtering
 - Dashboard statistics
 
-> **Not independently verified:** Expired-token behaviour, rejection of passwords exceeding 72 bytes, and cross-user authorization were confirmed in code review only; no actual test evidence is recorded for these cases in this documentation session.
+> **Note:** Expired-token behaviour and rejection of passwords exceeding 72 bytes are implemented and were confirmed in code review; the automated suite above covers invalid/missing tokens. **Cross-user authorization is now independently verified** by automated test 18 (unauthorized read, update, and delete each return 404, and neither user's records appear in the other's list).
 
 ---
 
@@ -147,10 +183,13 @@ _(Screenshots would capture the premium SaaS UI, dashboard with charts, dark mod
 
 ## GitHub & Live Deployment
 
-| Section | Status |
+| Section | Link / Status |
 | :--- | :--- |
-| **GitHub Repository** | Pending — repository to be linked |
-| **Live Deployment** | Pending — Vercel/Netlify/Fly.io deployment to be configured |
+| **GitHub Repository** | [github.com/deepzz1234/careertrack-mern](https://github.com/deepzz1234/careertrack-mern) |
+| **Live Frontend (Vercel)** | [careertrack-mern-taupe.vercel.app](https://careertrack-mern-taupe.vercel.app) |
+| **Live Backend API (Render)** | [careertrack-backend-77f1.onrender.com](https://careertrack-backend-77f1.onrender.com) |
+
+Deployment is complete: the React frontend is hosted on Vercel and the Express API on Render. Note the Render free tier sleeps when idle, so the first request after inactivity may take noticeably longer while the service wakes up (see Known Limitations).
 
 ---
 
@@ -158,11 +197,21 @@ _(Screenshots would capture the premium SaaS UI, dashboard with charts, dark mod
 
 - Client-side job-type filtering and sorting operate on the full result set (no server-side pagination).
 - Google Fonts (Inter) require network access; fallbacks keep layout intact if unavailable.
-- Build produces a single JavaScript chunk (~819.75 kB) with a minor chunk-size warning; code-splitting can be added later.
+- Build produces a single JavaScript chunk (~819.75 kB) with a minor chunk-size (bundle-size) warning; code-splitting can be added later.
 - Dark mode toggle persists in `localStorage`; clearing browser data resets the preference.
-- No automated test suite is included; all validation is manual via dev server.
+- **Render free-tier cold starts:** the backend sleeps when idle and the first request after inactivity can be slow while the service wakes.
+- **Mongoose deprecation warning:** a Mongoose deprecation warning appears in logs during normal operation; it does not affect functionality and can be addressed in a future dependency update.
 
 ---
+
+## Code0 Usage
+
+Code0 (with OpenRouter) was used as the AI development assistant for this project. Full activity-by-activity records — including what Code0 generated and what the developer corrected or verified manually — are preserved in [`CODE0_USAGE.md`](./CODE0_USAGE.md).
+
+In brief:
+
+- **Code0-generated:** Express server skeleton, MongoDB connection helper, User model, JWT auth controller and middleware drafts, React frontend structure, and the premium UI redesign (including the dedicated Add Application page after developer feedback).
+- **Manually corrected / verified by the developer:** middleware ordering and DB-before-listen startup, email-validation broadening, auth hardening (missing-body handling, byte-limit checks, stricter Bearer parsing, ObjectId validation), MongoDB Atlas DNS troubleshooting, routing fix for the Add Application page, independent manual testing, deployment, and final verification. The automated API test suite (`backend/tests/api.test.js`) was **initially generated by Code0**, then **corrected with ChatGPT assistance** (including the test-lifecycle fixes described above), and **manually executed and verified by the developer**.
 
 ## Future Enhancements
 
@@ -181,7 +230,7 @@ _(Screenshots would capture the premium SaaS UI, dashboard with charts, dark mod
 
 **Naramamidi Sai Deepak**
 
-- GitHub: [github.com/naramamidisai](https://github.com/naramamidisai)
+- GitHub: [github.com/deepzz1234](https://github.com/deepzz1234) — this project: [deepzz1234/careertrack-mern](https://github.com/deepzz1234/careertrack-mern)
 - MERN stack developer focused on practical full-stack applications
 - CareerTrack: Smart Job Application Tracker — portfolio project
 
